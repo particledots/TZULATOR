@@ -1,0 +1,244 @@
+name: Build TZULATOR
+
+# Runs automatically every time code is pushed, and can also be started by hand
+# from the Actions tab ("Run workflow").
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine-test:
+    name: Engine self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run the engine test
+        run: |
+          set +e
+          ( cmake -S . -B build-test -DTZULATOR_BUILD_PLUGIN=OFF -DCMAKE_BUILD_TYPE=Release \
+            && cmake --build build-test -j 4 \
+            && ctest --test-dir build-test --output-on-failure -V ) > engine-test.log 2>&1
+          code=$?
+          tail -n 40 engine-test.log
+          # Result is also written as annotations (shown on the run page and readable through the API).
+          if [ $code -ne 0 ]; then
+            echo "::error::ENGINE-TEST: failed (exit code $code)"
+            grep -E "error|FAIL|engine tests:" engine-test.log | head -15 | while IFS= read -r line; do echo "::error::ENGINE-TEST: $line"; done
+            exit 1
+          fi
+          echo "::notice::ENGINE-TEST: $(grep -h 'engine tests:' engine-test.log | head -n 1)"
+          grep -hE "^([0-9]+: )?(tracking|through zero|first load|8 notes|aliasing|  (quality|[248]x|first-load|no note))" engine-test.log | while IFS= read -r line; do echo "::notice::ENGINE-CPU: $line"; done
+
+  plugin-check:
+    name: Plugin-layer check (no host)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run TzulatorCheck
+        run: |
+          set +e
+          ( sudo apt-get update \
+            && sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev \
+                 libfreetype-dev libfontconfig1-dev libgl1-mesa-dev \
+            && cmake -S . -B build-check -DTZULATOR_BUILD_PLUGIN=OFF -DTZULATOR_BUILD_CHECK=ON -DCMAKE_BUILD_TYPE=Release \
+            && cmake --build build-check --target TzulatorCheck -j 4 \
+            && BIN=$(find build-check -type f -name TzulatorCheck -perm -u+x | head -n 1) \
+            && echo "running $BIN" && "$BIN" ) > plugin-check.log 2>&1
+          code=$?
+          tail -n 30 plugin-check.log
+          if [ $code -ne 0 ]; then
+            echo "::error::PLUGIN-CHECK: failed (exit code $code)"
+            grep -E "error|FAIL|plugin checks:" plugin-check.log | head -15 | while IFS= read -r line; do echo "::error::PLUGIN-CHECK: $line"; done
+            exit 1
+          fi
+          echo "::notice::PLUGIN-CHECK: $(grep -h 'plugin checks:' plugin-check.log | head -n 1)"
+          grep -hE "^(control list|title|drawing|panel:|saved project|presets:|first load|midi|plugin cpu)" plugin-check.log | while IFS= read -r line; do echo "::notice::PLUGIN-CHECK: $line"; done
+
+      - name: Pictures of the panel
+        run: |
+          BIN=$(find build-check -type f -name TzulatorCheck -perm -u+x | head -n 1)
+          "$BIN" --snapshot panel-pictures
+          ls -l panel-pictures
+
+      - name: Upload the panel pictures
+        uses: actions/upload-artifact@v4
+        with:
+          name: panel-pictures
+          path: panel-pictures
+          if-no-files-found: error
+
+  build-macos:
+    name: Build AU + VST3 (macOS)
+    runs-on: macos-26     # Apple silicon runner; macos-14 is retired by GitHub on 2 Nov 2026
+    permissions:
+      contents: write     # only to put the finished package into a private draft release (last step)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: |
+          set +e
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release > configure.log 2>&1; code=$?
+          tail -n 20 configure.log
+          if [ $code -ne 0 ]; then
+            echo "::error::CONFIGURE: failed (exit code $code)"
+            grep -iE "error" configure.log | head -10 | while IFS= read -r line; do echo "::error::CONFIGURE: $line"; done
+            exit 1
+          fi
+
+      - name: Build AU and VST3
+        run: |
+          set +e
+          cmake --build build --config Release --target Tzulator_AU Tzulator_VST3 -j 4 > build.log 2>&1; code=$?
+          tail -n 30 build.log
+          if [ $code -ne 0 ]; then
+            echo "::error::BUILD: failed (exit code $code)"
+            grep -E "error:|Error " build.log | head -15 | while IFS= read -r line; do echo "::error::BUILD: $line"; done
+            exit 1
+          fi
+          echo "::notice::BUILD: AU and VST3 compiled"
+
+      - name: Locate the built plugins
+        id: find
+        run: |
+          AU=$(find build -type d -name "TZULATOR.component" | head -n 1)
+          VST3=$(find build -type d -name "TZULATOR.vst3" | head -n 1)
+          echo "AU:   $AU"
+          echo "VST3: $VST3"
+          test -n "$AU"   || { echo "AU bundle not found";   exit 1; }
+          test -n "$VST3" || { echo "VST3 bundle not found"; exit 1; }
+          echo "au=$AU"     >> "$GITHUB_OUTPUT"
+          echo "vst3=$VST3" >> "$GITHUB_OUTPUT"
+
+      - name: Check the build is universal (Apple Silicon + Intel)
+        run: |
+          for bin in "${{ steps.find.outputs.au }}/Contents/MacOS/TZULATOR" "${{ steps.find.outputs.vst3 }}/Contents/MacOS/TZULATOR"; do
+            ARCHS="$(lipo -archs "$bin")"
+            echo "$bin: $ARCHS"
+            case "$ARCHS" in *x86_64*) ;; *) echo "::error::UNIVERSAL: no Intel slice ($ARCHS)"; exit 1;; esac
+            case "$ARCHS" in *arm64*) ;; *) echo "::error::UNIVERSAL: no Apple Silicon slice ($ARCHS)"; exit 1;; esac
+          done
+          echo "::notice::UNIVERSAL: arm64 and x86_64; oldest macOS $(vtool -show-build "${{ steps.find.outputs.au }}/Contents/MacOS/TZULATOR" | awk '/minos/ {print $2}' | tr '\n' ' ')"
+
+      - name: Sign (ad-hoc, so Apple Silicon Macs will load it)
+        run: |
+          codesign --force --deep --sign - "${{ steps.find.outputs.au }}"
+          codesign --force --deep --sign - "${{ steps.find.outputs.vst3 }}"
+          codesign --verify --deep --strict --verbose=2 "${{ steps.find.outputs.au }}"
+          codesign --verify --deep --strict --verbose=2 "${{ steps.find.outputs.vst3 }}"
+
+      # auval and pluginval are hard gates: if either fails, the build is red and no package is made.
+      - name: Apple's AU validator (auval)
+        timeout-minutes: 15
+        run: |
+          set +e
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
+          cp -R "${{ steps.find.outputs.au }}" "$HOME/Library/Audio/Plug-Ins/Components/"
+          killall -9 AudioComponentRegistrar 2>/dev/null
+          sleep 3
+          # The Apple Silicon half, then (if the runner has Rosetta) the Intel half, as the Intel Mac would load it.
+          run_auval () {   # $1 = name in the results, $2 = log, rest = how to start auval
+            local name="$1" log="$2"; shift 2
+            "$@" -v aumu Tzul Pdot > "$log" 2>&1; local code=$?
+            tail -n 20 "$log"
+            # Result is also written as annotations (shown on the run page and readable through the API).
+            if [ $code -eq 0 ] && grep -q "AU VALIDATION SUCCEEDED" "$log"; then
+              echo "::notice::AUVAL $name: AU VALIDATION SUCCEEDED"
+            else
+              echo "::error::AUVAL $name: did not succeed (auval exit code $code)"
+              grep -iE "fail|error|cannot|not found" "$log" | head -8 | while IFS= read -r line; do echo "::error::AUVAL $name: $line"; done
+              exit 1
+            fi
+          }
+          run_auval "Apple Silicon" auval.log auval
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then
+            run_auval "Intel" auval-intel.log arch -x86_64 /usr/bin/auval
+          else
+            echo "::notice::AUVAL Intel: not run (this runner cannot run Intel code)"
+          fi
+
+      # pluginval (Tracktion's open-source plugin validator) checks the AU and the VST3 the way hosts use them: loading,
+      # parameters, saving and restoring state, different buffer sizes and sample rates. A failure fails the build.
+      - name: pluginval (AU and VST3)
+        timeout-minutes: 20
+        run: |
+          set +e
+          curl -sSL --retry 5 --retry-all-errors -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q -o pluginval.zip -d pluginval-bin
+          PV="$(find pluginval-bin -type f -name pluginval -perm -u+x | head -n 1)"
+          echo "pluginval binary: $PV"
+          test -n "$PV" || { echo "::error::PLUGINVAL: could not download pluginval"; exit 1; }
+          "$PV" --version 2>&1 | head -n 1 | while IFS= read -r line; do echo "::notice::PLUGINVAL version: $line"; done
+          failed=0
+          for kind in AU VST3; do
+            if [ "$kind" = "AU" ]; then TARGET="$HOME/Library/Audio/Plug-Ins/Components/TZULATOR.component"; else TARGET="${{ steps.find.outputs.vst3 }}"; fi
+            "$PV" --strictness-level 5 "$TARGET" > "pluginval-$kind.log" 2>&1; code=$?
+            tail -n 25 "pluginval-$kind.log"
+            if [ $code -eq 0 ]; then
+              echo "::notice::PLUGINVAL $kind: passed at strictness level 5"
+            else
+              failed=1
+              echo "::error::PLUGINVAL $kind: failed (exit code $code)"
+              grep -iE "fail|error|crash|assert" "pluginval-$kind.log" | head -12 | while IFS= read -r line; do echo "::error::PLUGINVAL $kind: $line"; done
+            fi
+          done
+          exit $failed
+
+      - name: Package
+        run: |
+          mkdir -p TZULATOR-macOS
+          cp -R "${{ steps.find.outputs.au }}"   TZULATOR-macOS/
+          cp -R "${{ steps.find.outputs.vst3 }}" TZULATOR-macOS/
+          cp auval.log auval-intel.log TZULATOR-macOS/ 2>/dev/null || true
+          cp pluginval-AU.log pluginval-VST3.log TZULATOR-macOS/ 2>/dev/null || true
+          cat > TZULATOR-macOS/INSTALL.txt <<'TXT'
+          1. Unzip.
+          2. Open Terminal and run:   xattr -dr com.apple.quarantine ~/Downloads/TZULATOR-macOS/*
+             (adjust the path if you unzipped elsewhere; this clears the "downloaded from internet" block)
+          3. Copy "TZULATOR.component" to  ~/Library/Audio/Plug-Ins/Components/
+             Copy "TZULATOR.vst3"       to  ~/Library/Audio/Plug-Ins/VST3/
+          4. In Logic: Settings > Plug-in Manager > rescan. Look for TZULATOR under AU Instruments > particledots (an instrument: use a Software Instrument track).
+          TXT
+          # Easy installer for Logic (double-click; same file in every plugin)
+          cp tools/install/Install-Unofficial-Plugin.command TZULATOR-macOS/
+          chmod +x TZULATOR-macOS/Install-Unofficial-Plugin.command
+          printf '\nEASY INSTALL (Logic, Audio Unit): double-click Install-Unofficial-Plugin.command in this folder. It asks for your Mac password once.\n' >> TZULATOR-macOS/INSTALL.txt
+          [ -x TZULATOR-macOS/Install-Unofficial-Plugin.command ] || { echo "::error::PACKAGE missing Install-Unofficial-Plugin.command"; exit 1; }
+          # the shared installer must be byte-identical to the one in the other particledots plugins
+          SUM=$(shasum -a 256 TZULATOR-macOS/Install-Unofficial-Plugin.command | cut -d' ' -f1)
+          [ "$SUM" = "ac1a10cd15b0c9ea70cc6556f8c7f59569f5cae31444f3f7bc4a170b052c37c1" ] || { echo "::error::PACKAGE installer differs from the shared one ($SUM)"; exit 1; }
+          echo "::notice::PACKAGE installer identical to the shared one"
+          [ -f TZULATOR-macOS/INSTALL.txt ] || { echo "::error::PACKAGE missing INSTALL.txt"; exit 1; }
+          ditto -c -k --keepParent TZULATOR-macOS TZULATOR-macOS.zip
+          ls -l TZULATOR-macOS TZULATOR-macOS.zip
+          # Package contents are also written as annotations (readable through the API).
+          echo "::notice::PACKAGE archs: $(lipo -archs TZULATOR-macOS/TZULATOR.component/Contents/MacOS/TZULATOR)"
+          unzip -Z TZULATOR-macOS.zip | grep -E "Install-Unofficial|INSTALL.txt|auval.log|Contents/MacOS/TZULATOR$" | while IFS= read -r line; do echo "::notice::ZIP: $line"; done
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: TZULATOR-macOS
+          path: TZULATOR-macOS.zip
+          if-no-files-found: error
+
+      # A second way to get the package, besides the Actions page: a private DRAFT release (only people with
+      # access to the repo can see it) holding the same zip. Older drafts of this kind are removed first.
+      # A failure here never fails the build.
+      - name: Private draft release with the package
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft and (.name | startswith("TZULATOR test build"))) | .id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+          gh release create "test-build-${GITHUB_RUN_NUMBER}" TZULATOR-macOS.zip --draft --target "$GITHUB_SHA" \
+            --title "TZULATOR test build ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})" \
+            --notes "Same package as the TZULATOR-macOS artifact of this run. Draft: not public."
+          echo "::notice::DRAFT-RELEASE: created test-build-${GITHUB_RUN_NUMBER}"

@@ -1,0 +1,42 @@
+0 coarse v1 | Coarse | range -48.0000..48.0000 step 0.0000 skew 1.0000 | default 0.0000
+1 fine v1 | Fine | range -1.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+2 lfoMode v1 | LFO mode | range 0.0000..1.0000 step 1.0000 skew 1.0000 | default 0.0000 | switch
+3 split v1 | Split | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+4 fold v1 | Wavefold | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.3500
+5 fmDepth v1 | FM depth | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+6 fmCoupling v1 | FM coupling | range 0.0000..1.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices AC;DC
+7 fmMode v1 | FM mode | range 0.0000..1.0000 step 1.0000 skew 1.0000 | default 1.0000 | choices Trad;Through-zero
+8 router v1 | Signal Router | range 0.0000..2.0000 step 1.0000 skew 1.0000 | default 1.0000 | choices To sync;Off;To CV
+9 cvDest v1 | CV goes to | range 0.0000..1.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Wavefold;Split
+10 cvAmount v1 | CV amount | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+11 syncDir v1 | Hard sync direction | range 0.0000..2.0000 step 1.0000 skew 1.0000 | default 1.0000 | choices Up;Follow;Down
+12 reverse v1 | Charge Direction | range 0.0000..1.0000 step 1.0000 skew 1.0000 | default 0.0000 | switch
+13 fmFrom v1 | FM from | range 0.0000..12.0000 step 1.0000 skew 1.0000 | default 1.0000 | choices Off;Source;Side chain;LFO;Envelope;Velocity;Mod wheel;Aftertouch;Square;Saw;Triangle;Sine;Wave
+14 syncFrom v1 | Hard sync from | range 0.0000..3.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Off;Source;Side chain;LFO
+15 softFrom v1 | Soft sync from | range 0.0000..3.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Off;Source;Side chain;LFO
+16 cvFrom v1 | CV from | range 0.0000..12.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Off;Source;Side chain;LFO;Envelope;Velocity;Mod wheel;Aftertouch;Square;Saw;Triangle;Sine;Wave
+17 srcRatio v1 | Source ratio | range 0.0000..15.0000 step 1.0000 skew 1.0000 | default 2.0000 | choices 0.25;0.5;1;1.41;1.5;2;2.5;3;3.5;4;5;6;7;8;11;16
+18 srcFine v1 | Source fine | range -1.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+19 srcWave v1 | Source wave | range 0.0000..3.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Sine;Triangle;Saw;Square
+20 srcKeys v1 | Source keys | range 0.0000..1.0000 step 1.0000 skew 1.0000 | default 1.0000 | switch
+21 lfoRate v1 | LFO rate | range 0.0200..30.0000 step 0.0000 skew 0.2304 | default 1.0000
+22 lfoWave v1 | LFO wave | range 0.0000..5.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Sine;Triangle;Ramp up;Ramp down;Square;Random
+23 scGain v1 | Side chain gain | range 0.0000..24.0000 step 0.0000 skew 1.0000 | default 0.0000
+24 levelSquare v1 | Square level | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+25 levelSaw v1 | Saw level | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+26 levelTri v1 | Triangle level | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+27 levelSine v1 | Sine level | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.6000
+28 levelWave v1 | Wavefold level | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.7500
+29 volume v1 | Volume | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.6000
+30 envAttack v1 | Attack | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.1500
+31 envDecay v1 | Decay | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.5500
+32 envSustain v1 | Sustain | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.7000
+33 envRelease v1 | Release | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.5000
+34 velocity v1 | Velocity | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.5000
+35 ampMode v1 | Amp | range 0.0000..1.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Env;Drone
+36 voices v1 | Voices | range 0.0000..7.0000 step 1.0000 skew 1.0000 | default 3.0000 | choices Mono;2;3;4;5;6;7;8
+37 glide v1 | Glide | range 0.0000..1.0000 step 0.0000 skew 1.0000 | default 0.0000
+38 pitchSnap v1 | Pitch Snap | range 0.0000..2.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Off;Semitones;Steps
+39 pitchScale v1 | Pitch Scale | range 0.0000..28.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices Off;Major (Ionian);Dorian;Phrygian;Lydian;Mixolydian;Aeolian (Natural Minor);Locrian;Harmonic Minor;Melodic Minor;Harmonic Major;Hungarian Minor;Phrygian Dominant;Double Harmonic (Byzantine);Neapolitan Minor;Neapolitan Major;Enigmatic;Major Pentatonic;Minor Pentatonic;Blues;Hirajoshi;In Sen;Kumoi;Iwato;Whole Tone;Octatonic (Whole-Half);Octatonic (Half-Whole);Prometheus;Chromatic
+40 pitchKey v1 | Key | range 0.0000..11.0000 step 1.0000 skew 1.0000 | default 0.0000 | choices C;C#;D;D#;E;F;F#;G;G#;A;A#;B
+41 quality v1 | Quality | range 0.0000..2.0000 step 1.0000 skew 1.0000 | default 1.0000 | choices 2x;4x;8x
