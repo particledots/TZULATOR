@@ -83,7 +83,7 @@ namespace presets
 
             case 6:   // Feedback Seagulls (manual): the oscillator patched back into itself. The Wave output into the FM
                       // input, the Sine into CV, listening to the Triangle.
-                p.fmMode = FmTrad; p.fmFrom = PatWave; p.fmDepth = 1.0f; p.cvFrom = PatSine; p.cvAmount = 0.6f;
+                p.fmMode = FmTrad; p.fmFrom = PatWave; p.fmDepth = 1.0f; p.cvFrom = PatSine; p.cvAmount = 0.9f;
                 p.fold = 0.75f; p.coarse = 12.0f;
                 level[OutTri] = 0.9f;
                 p.envAttack = 0.30f; p.envDecay = 0.65f; p.envSustain = 0.70f; p.envRelease = 0.60f;
@@ -145,7 +145,7 @@ namespace presets
         }
 
         // Volume, matched to Init (see the top of this file).
-        static const float volume[kNumPresets] = { 0.6f, 0.697f, 0.569f, 0.646f, 0.6514f, 0.6161f, 0.8361f,
+        static const float volume[kNumPresets] = { 0.6f, 0.697f, 0.569f, 0.646f, 0.6514f, 0.6161f, 0.5853f,
                                                    0.6064f, 0.6959f, 0.6255f, 0.6778f, 0.6144f, 0.5208f, 0.4977f };
         p.volume = volume[i];
         return p;
