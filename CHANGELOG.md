@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — milestone 1 (tested in Logic 2026-12-09: works)
+## 0.1.0 — milestone 1 (tested in Logic on both Macs 2026-12-09: works)
 
 - One analog-style triangle-core oscillator per voice with five outputs: Square, Sawtooth, Triangle, Sine and
   Wavefold, each with its own level. Split reshapes the sawtooth. A band-limited wavefolder.
@@ -18,4 +18,4 @@
 - The complete control list (42 controls) is fixed from this version: `check/golden/layout-0.1.0.txt`. A project saved
   by 0.1.0 is stored in `check/golden/state-0.1.0.xml` and restored by every later version's check.
 - Engine self-test, plugin-layer check (`TzulatorCheck`), auval and pluginval (both can fail the build).
-- Tested in Logic: everything in the test list works. Details in the README's Test results.
+- Tested in Logic on the M4 Mac mini and the Intel Mac: everything in the test list works. Details in the README's Test results.

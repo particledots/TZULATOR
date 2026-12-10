@@ -5,7 +5,7 @@ sawtooth, triangle, sine and wavefolded outputs, through-zero FM, hard and soft 
 Instruō neóni. It is not a copy, contains no Instruō code or artwork, and is not affiliated with Instruō. The module's
 manual was used only to understand what the controls do.
 
-Status: **finished (version 0.1.0).** Tested in Logic: works.
+Status: **finished (version 0.1.0).** Tested in Logic on both Macs: works.
 
 ## The panel
 
@@ -193,7 +193,7 @@ Every push runs the **Build TZULATOR** workflow (GitHub Actions). Nothing is com
 
 ## Plan
 
-1. **Milestone 1 (0.1.0)**: everything above, with the complete control list and the factory presets. Tested in Logic:
+1. **Milestone 1 (0.1.0)**: everything above, with the complete control list and the factory presets. Tested on both Macs:
    works. No further milestone is planned.
 
 ## Later (ideas, not built unless asked)
@@ -205,8 +205,8 @@ Every push runs the **Build TZULATOR** workflow (GitHub Actions). Nothing is com
 
 ## Test results
 
-**0.1.0, 2026-12-09: works.** Tested in Logic on the build of commit dfc9bd6 (Actions run 48428095703). The test list
-asked for it on both the M4 Mac mini and the Intel Mac. Reported:
+**0.1.0, 2026-12-09: works.** Tested in Logic on both Macs (M4 Mac mini and the Intel Mac), build of commit dfc9bd6
+(Actions run 48428095703). Reported:
 
 1. Install, loading and the first note.
 2. Presets: no issues with the sound on any of them.
