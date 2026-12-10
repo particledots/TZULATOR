@@ -5,7 +5,7 @@ sawtooth, triangle, sine and wavefolded outputs, through-zero FM, hard and soft 
 Instruō neóni. It is not a copy, contains no Instruō code or artwork, and is not affiliated with Instruō. The module's
 manual was used only to understand what the controls do.
 
-Status: **version 0.1.0, not yet tested in Logic.**
+Status: **finished (version 0.1.0).** Tested in Logic: works.
 
 ## The panel
 
@@ -193,8 +193,8 @@ Every push runs the **Build TZULATOR** workflow (GitHub Actions). Nothing is com
 
 ## Plan
 
-1. **Milestone 1 (0.1.0)**: everything above, with the complete control list and the factory presets. To be tested on
-   both Macs. No further milestone is planned.
+1. **Milestone 1 (0.1.0)**: everything above, with the complete control list and the factory presets. Tested in Logic:
+   works. No further milestone is planned.
 
 ## Later (ideas, not built unless asked)
 
@@ -205,4 +205,17 @@ Every push runs the **Build TZULATOR** workflow (GitHub Actions). Nothing is com
 
 ## Test results
 
-Not yet tested in Logic.
+**0.1.0, 2026-12-09: works.** Tested in Logic on the build of commit dfc9bd6 (Actions run 48428095703). The test list
+asked for it on both the M4 Mac mini and the Intel Mac. Reported:
+
+1. Install, loading and the first note.
+2. Presets: no issues with the sound on any of them.
+3. Through-zero stays close to the note while Trad drifts sharp, as described.
+4. Sync Sweep: Coarse and Up / Follow / Down work. Reverse: on a plain note only a click, which is expected (the tone
+   after it is the same); checked again as described below and reported working.
+5. Switching Quality, AC / DC and Trad / Thru-zero with a chord held: no dropouts, everything works.
+6. Side chain.
+7. Resizing; save and reopen.
+
+**Reverse**, for later: it turns the triangle round once, so on a steady note it only clicks. It changes the tone when
+FM is running (try Through-Zero FM and click it several times on a held note).
